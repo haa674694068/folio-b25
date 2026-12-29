@@ -28,6 +28,38 @@ async function getPart(url,bytes){
   }finally{clearTimeout(timer)}
  }
 }
+// Only the encrypted text and layout are prefetched. Never handle the passphrase here.
+const compact=["f559075f79e6992561cde6f4.bin",79917], normal=["3e7a2e4806f562dd52d28862.bin",165756];
+const packed=typeof DecompressionStream==='function' && typeof Response==='function' &&
+             typeof ReadableStream==='function' && !!ReadableStream.prototype.pipeThrough;
+const pick=packed?compact:normal;
+async function prepare(){
+  const ac=window.AbortController?new AbortController():null;
+  const timer=ac?setTimeout(()=>ac.abort(),12000):0;
+  try{
+    const r=await fetch('./'+pick[0],{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal:ac?ac.signal:undefined});
+    if(!r.ok)return null;
+    const bytes=new Uint8Array(await r.arrayBuffer());
+    return bytes.length===pick[1]?bytes:null;
+  }catch(_){return null}
+  finally{clearTimeout(timer)}
+}
+let waiting=window.crypto && window.crypto.subtle && window.fetch ? prepare() : null;
+async function firstPage(subtle,k,address){
+  let timer;
+  try{
+    if(!waiting)return null;
+    const bytes=await Promise.race([waiting,new Promise(ok=>{timer=setTimeout(()=>ok(null),5000)})]);
+    if(!bytes || address[0]!==normal[0] || address[1]!==normal[1])return null;
+    const buf=await subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},k,bytes.subarray(12));
+    if(!packed)return new Uint8Array(buf);
+    const stream=new Response(buf).body.pipeThrough(new DecompressionStream('gzip'));
+    const html=new Uint8Array(await new Response(stream).arrayBuffer());
+    return html.length===address[1]-28?html:null;
+  }catch(_){return null}
+  finally{clearTimeout(timer);waiting=null}
+}
+
 let attempt=0;
 form.addEventListener('submit',async function(e){
  e.preventDefault();
@@ -56,7 +88,7 @@ form.addEventListener('submit',async function(e){
     return new Uint8Array(plain);
   }
   status.textContent='正在打开作品集…';
-  const html=new TextDecoder().decode(await readPiece(address));
+  const html=new TextDecoder().decode((await firstPage(subtle,k,address)) || (await readPiece(address)));
   document.open();window.readPiece=readPiece;document.write(html);document.close();window.scrollTo(0,0);
  }catch(ex){
   attempt++;field.disabled=false;btn.disabled=false;
