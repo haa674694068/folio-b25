@@ -1,0 +1,69 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive,noimageindex"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; img-src data:; media-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>新媒体运营与内容策划 · 受邀访问</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#1e2035;background:radial-gradient(ellipse at 18% 0%,#e6ddff,transparent 55%),radial-gradient(ellipse at 103% 54%,#ffdfd580,transparent 50%),#f6f6fd;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:25px}
+main{width:min(420px,100%);background:#ffffffef;border-radius:27px;padding:39px 32px 30px;box-shadow:0 20px 80px #36235a11}
+small{letter-spacing:2.7px;font-size:11px;color:#6654be;font-weight:700}
+h1{font-size:clamp(25px,7vw,36px);line-height:1.24;letter-spacing:-1px;margin:17px 0 12px}span{background:linear-gradient(110deg,#5543d3,#bd54ad,#e1796f);background-clip:text;-webkit-background-clip:text;color:transparent}p{font-size:15px;line-height:1.8;margin:9px 0 20px;color:#65627a}
+input,button{display:block;width:100%;height:52px;font:inherit;border-radius:13px}input{padding:0 16px;border:1px solid #dcd8ed;background:#fbfaff;outline-color:#6952d5}button{margin-top:14px;border:0;background:linear-gradient(118deg,#5646d2 5%,#8b53dc 68%,#bd5ca4);color:#fff;letter-spacing:1px;font-weight:600;cursor:pointer}#status{min-height:1.8em;font-size:13px;margin:16px 0 0;color:#726e83}
+body{grid-template-columns:minmax(0,1fr);padding:clamp(16px,6vw,25px);font-size:16px}main{padding:clamp(23px,7vw,32px)}p{font-size:16px}button:disabled{cursor:wait;opacity:.8}#status{font-size:14px}#access input{min-width:0}button:focus-visible{outline:2px solid #382795;outline-offset:3px}@media(max-width:360px){main{padding:26px 19px}#status{font-size:13px}}@media print{body{display:none!important}}</style></head><body><main><small>PRIVATE PORTFOLIO</small><h1>新媒体运营<br>与<span>内容策划</span></h1><p>仅供受邀招聘方查阅。</p><form id="access"><input type="password" aria-label="访问口令" placeholder="请粘贴邀请口令" enterkeyhint="go" autocorrect="off" required maxlength="160" autocomplete="off" autocapitalize="none" spellcheck="false"><button>查看作品</button></form><p id="status" role="status">浏览期间闲置 20 分钟后自动锁定</p><noscript>请使用支持 JavaScript 的浏览器查看。</noscript></main>
+<script>(function(){
+'use strict';
+var form=document.getElementById('access'),field=form.querySelector('input'),btn=form.querySelector('button'),status=document.getElementById('status');
+function binary(s){return Uint8Array.from(atob(s),x=>x.charCodeAt(0))}
+async function getPart(url,bytes){
+ for(let i=0;i<3;i++) {
+  const ac=window.AbortController?new AbortController():null;
+  const timer=ac?setTimeout(()=>ac.abort(),35000):0;
+  try{
+   const opts={cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'};
+   if(ac)opts.signal=ac.signal;
+   const r=await fetch(url,opts);
+   if(!r.ok)throw Error('unavailable');
+   const b=new Uint8Array(await r.arrayBuffer());
+   if(b.length!==bytes)throw Error('incomplete');
+   return b;
+  }catch(err){
+   if(i===2)throw err;
+   await new Promise(ok=>setTimeout(ok,400*(i+1)));
+  }finally{clearTimeout(timer)}
+ }
+}
+let attempt=0;
+form.addEventListener('submit',async function(e){
+ e.preventDefault();
+ if(btn.disabled)return;
+ if(!window.crypto||!window.crypto.subtle||!window.TextEncoder||!window.TextDecoder||!window.fetch){status.textContent='当前浏览器不支持解锁。请从右上角菜单选择在浏览器中打开。';return}
+ let pass=field.value.trim();
+ field.value='';
+ if(!pass){status.textContent='请先粘贴邀请口令。';field.focus();return}
+ field.blur();field.disabled=true;btn.disabled=true;
+ status.textContent='正在验证邀请口令…';
+ const run=++attempt;
+ let phase=0;
+ try{
+  const data=binary('QWGVIdIX/W3dObk3PPe+XJP4IkXJ0v1w2/YrrUKE0tDZD4mWa8hL3GWwrcDrTQGaS8kViy32pBtiofCCrKVCtd8cjffixOfXg/TATT2MsYofkys=');
+  const subtle=window.crypto.subtle;
+  const raw=await subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);pass='';
+  const k=await subtle.deriveKey({name:'PBKDF2',salt:data.slice(0,16),iterations:600000,hash:'SHA-256'},raw,{name:'AES-GCM',length:256},false,['decrypt']);
+  phase=1;
+  const gate=await subtle.decrypt({name:'AES-GCM',iv:data.slice(16,28)},k,data.subarray(28));
+  phase=2;
+
+  const address=JSON.parse(new TextDecoder().decode(gate));
+  async function readPiece([name,count]){
+    const bytes=await getPart('./'+name,count);
+    const plain=await subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},k,bytes.subarray(12));
+    return new Uint8Array(plain);
+  }
+  status.textContent='正在打开作品集…';
+  const html=new TextDecoder().decode(await readPiece(address));
+  document.open();window.readPiece=readPiece;document.write(html);document.close();window.scrollTo(0,0);
+ }catch(ex){
+  attempt++;field.disabled=false;btn.disabled=false;
+  if(phase===1){status.textContent='邀请口令不正确，请重新粘贴。';field.focus()}
+  else if(phase===0){status.textContent='无法验证口令，请使用手机自带浏览器打开。'}
+  else{status.textContent='作品加载未完成。请检查网络，再次输入口令。'}
+ }
+});
+})();
+</script></body></html>
